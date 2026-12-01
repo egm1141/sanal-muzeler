@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sanal Müzeler</title>
+<style>
+:root{--bg:#f6f1e9;--surface:#fffdf9;--text:#2a2118;--muted:#7a6a58;--accent:#a8431f;--accent-text:#fff;--line:#e3d8c8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1511;--surface:#241d17;--text:#f1e8dc;--muted:#b3a38f;--accent:#e0794f;--accent-text:#1a1511;--line:#3a3027;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1a1511;--surface:#241d17;--text:#f1e8dc;--muted:#b3a38f;--accent:#e0794f;--accent-text:#1a1511;--line:#3a3027;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:Georgia,"Times New Roman",serif;line-height:1.5}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
+h1{margin:0;font-size:1.4rem;letter-spacing:.02em}
+h1 small{display:block;font-size:.8rem;font-weight:normal;color:var(--muted)}
+a.btn,button.btn{font:inherit;font-size:.9rem;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);text-decoration:none;cursor:pointer}
+button.ghost,a.ghost{background:transparent;color:var(--accent)}
+main{max-width:1200px;margin:0 auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px;text-align:left;cursor:pointer;font:inherit;color:inherit;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);border-color:var(--accent)}
+.card .city{font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--accent)}
+.card h2{margin:0;font-size:1.1rem}
+.card p{margin:0;color:var(--muted);font-size:.9rem}
+.viewer{display:none}
+.viewer.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.tab{white-space:nowrap;font:inherit;font-size:.85rem;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}
+.tab.active{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.frame{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface);height:70vh;min-height:420px}
+.frame iframe{width:100%;height:100%;border:0;position:relative;z-index:1}
+.note{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;color:var(--muted);z-index:0}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:24px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sanal Müzeler<small>T.C. Kültür ve Turizm Bakanlığı sanal müze turları</small></h1>
+  <div>
+    <button class="btn ghost" id="homeBtn" style="display:none">← Tüm Müzeler</button>
+    <a class="btn" href="https://sanalmuze.gov.tr" target="_blank" rel="noopener">Ana Site: sanalmuze.gov.tr ↗</a>
+  </div>
+</header>
+<main>
+  <section id="list">
+    <p style="color:var(--muted)">Bir müze seçin; tur sayfa içinde açılır, açılmazsa yeni sekmede açabilirsiniz.</p>
+    <div class="grid" id="grid"></div>
+  </section>
+  <section class="viewer" id="viewer">
+    <div class="tabs" id="tabs"></div>
+    <div class="bar">
+      <strong id="vTitle"></strong>
+      <a class="btn" id="vOpen" target="_blank" rel="noopener">Yeni sekmede aç ↗</a>
+    </div>
+    <div class="frame">
+      <div class="note">Tur yüklenmiyorsa site sayfa içinde açılmayı engelliyor olabilir. “Yeni sekmede aç” düğmesini kullanın.</div>
+      <iframe id="vFrame" title="Sanal müze" allow="fullscreen; accelerometer; gyroscope; xr-spatial-tracking" allowfullscreen></iframe>
+    </div>
+  </section>
+</main>
+<footer>Tüm içerik <a href="https://sanalmuze.gov.tr" target="_blank" rel="noopener">sanalmuze.gov.tr</a> adresinden sunulmaktadır.</footer>
+<script>
+var museums=[
+ {n:"Çorum Müzesi",c:"Çorum",d:"Hitit ve Anadolu uygarlıklarından önemli eserler.",u:"https://sanalmuze.gov.tr/muzeler/CORUM_MUZESI_WEB/"},
+ {n:"Assos Ören Yeri",c:"Çanakkale",d:"Athena Tapınağı ve antik liman kentinde sanal gezinti.",u:"https://sanalmuze.gov.tr/muzeler/CANAKKALE_ASSOS_ORENYERI/"},
+ {n:"Anadolu Medeniyetleri Müzesi",c:"Ankara",d:"Paleolitik’ten klasik çağlara Anadolu’nun tarihi.",u:"https://sanalmuze.gov.tr/muzeler/ankara-anadolu-medeniyetleri-muzesi/"},
+ {n:"Cumhurbaşkanlığı Millî Mücadele Sergisi",c:"Ankara",d:"Kurtuluş Savaşı’nı anlatan sergi.",u:"https://sanalmuze.gov.tr/muzeler/ANKARA_CUMHURBASKANLIGI_MILLI_MUCADELE_SERGISI/"},
+ {n:"Nemrut Ören Yeri",c:"Adıyaman",d:"Kommagene Krallığı’nın dev heykelleri ve tümülüsü.",u:"https://sanalmuze.gov.tr/muzeler/ADIYAMAN_NEMRUT_ORENYERI/"},
+ {n:"Adana Müzesi",c:"Adana",d:"Çukurova’nın arkeolojik ve etnografik koleksiyonları.",u:"https://sanalmuze.gov.tr/muzeler/ADANA_MUZESI/"}
+];
+var grid=document.getElementById("grid"),tabs=document.getElementById("tabs");
+var list=document.getElementById("list"),viewer=document.getElementById("viewer"),homeBtn=document.getElementById("homeBtn");
+museums.forEach(function(m,i){
+  var b=document.createElement("button");b.className="card";
+  b.innerHTML='<span class="city"></span><h2></h2><p></p>';
+  b.children[0].textContent=m.c;b.children[1].textContent=m.n;b.children[2].textContent=m.d;
+  b.onclick=function(){openM(i)};grid.appendChild(b);
+  var t=document.createElement("button");t.className="tab";t.textContent=m.n;t.onclick=function(){openM(i)};tabs.appendChild(t);
+});
+function openM(i){
+  var m=museums[i];
+  list.style.display="none";viewer.classList.add("on");homeBtn.style.display="";
+  document.getElementById("vTitle").textContent=m.n+" — "+m.c;
+  document.getElementById("vOpen").href=m.u;
+  document.getElementById("vFrame").src=m.u;
+  Array.prototype.forEach.call(tabs.children,function(el,k){el.classList.toggle("active",k===i)});
+  window.scrollTo(0,0);
+}
+homeBtn.onclick=function(){
+  viewer.classList.remove("on");list.style.display="";homeBtn.style.display="none";
+  document.getElementById("vFrame").src="about:blank";
+};
+</script>
+</body>
+</html>
